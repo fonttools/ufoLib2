@@ -403,3 +403,60 @@ def test_composite_margin_roundtrip(datadir: Path) -> None:
     assert quotedblleft.getLeftMargin(msans) == 23
     assert quotedblleft.getRightMargin(msans) == 22
     assert quotedblleft.width == 465
+
+
+@pytest.mark.parametrize("angle, lean", [(-45, 1), (45, -1), (0, 0)])
+def test_angled_margins(angle: float, lean: float) -> None:
+    # Both sides follow x = intercept + lean * y. The margins measured
+    # horizontally from these slanted lines are 10 and 20 font units.
+    glyph = Glyph("slanted", width=80)
+    pen = glyph.getPen()
+    pen.moveTo((10, 0))
+    pen.lineTo((60, 0))
+    pen.lineTo((60 + lean * 100, 100))
+    pen.lineTo((10 + lean * 100, 100))
+    pen.closePath()
+    original = glyph.copy()
+    assert glyph.getAngledLeftMargin(angle) == pytest.approx(10)
+    assert glyph.getAngledRightMargin(angle) == pytest.approx(20)
+    assert glyph == original
+
+
+def test_angled_margins_curves() -> None:
+    glyph = Glyph(width=30)
+    pen = glyph.getPen()
+    # After removing a 45-degree right lean, this cubic is
+    # (0, 0), (10, 10), (10, 20), (0, 30): its true x maximum is 7.5.
+    pen.moveTo((0, 0))
+    pen.curveTo((20, 10), (30, 20), (30, 30))
+    pen.closePath()
+    assert glyph.getAngledLeftMargin(-45) == pytest.approx(0)
+    assert glyph.getAngledRightMargin(-45) == pytest.approx(22.5)
+
+
+def test_angled_margins_components() -> None:
+    base = Glyph("base")
+    pen = base.getPen()
+    pen.moveTo((10, 0))
+    pen.lineTo((60, 0))
+    pen.lineTo((160, 100))
+    pen.lineTo((110, 100))
+    pen.closePath()
+    glyph = Glyph(
+        "composite", width=100, components=[Component("base", (1, 0, 0, 1, 30, 10))]
+    )
+    layer = Layer(glyphs=[base, glyph])
+    assert glyph.getAngledLeftMargin(-45, layer) == pytest.approx(30)
+    assert glyph.getAngledRightMargin(-45, layer) == pytest.approx(20)
+    for method in (glyph.getAngledLeftMargin, glyph.getAngledRightMargin):
+        with pytest.raises(TypeError, match="layer is required"):
+            method(-45)
+    del layer["base"]
+    with pytest.raises(KeyError):
+        glyph.getAngledLeftMargin(-45, layer)
+
+
+def test_angled_margins_empty() -> None:
+    glyph = Glyph(width=100)
+    assert glyph.getAngledLeftMargin(-12) is None
+    assert glyph.getAngledRightMargin(-12) is None
