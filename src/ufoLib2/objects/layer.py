@@ -208,6 +208,12 @@ class Layer:
             hex(id(self)),
         )
 
+    @overload
+    def get(self, name: str, default: None = None) -> Glyph | None: ...
+
+    @overload
+    def get(self, name: str, default: T) -> Glyph | T: ...
+
     def get(self, name: str, default: T | None = None) -> T | Glyph | None:
         """Return the Glyph object for name if it is present in this layer,
         otherwise return ``default``."""

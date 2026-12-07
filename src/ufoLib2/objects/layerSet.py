@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Sized
-from typing import TYPE_CHECKING, AbstractSet, Any
+from typing import TYPE_CHECKING, AbstractSet, Any, overload
 
 from attrs import define, field
 from fontTools.ufoLib import UFOReader, UFOWriter
@@ -242,6 +242,12 @@ class LayerSet:
 
     def __len__(self) -> int:
         return len(self._layers)
+
+    @overload
+    def get(self, name: str, default: None = None) -> Layer | None: ...
+
+    @overload
+    def get(self, name: str, default: T) -> Layer | T: ...
 
     def get(self, name: str, default: T | None = None) -> T | Layer | None:
         try:

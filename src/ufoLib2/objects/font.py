@@ -11,7 +11,7 @@ from collections.abc import (
     MutableMapping,
     Sequence,
 )
-from typing import Any, cast
+from typing import Any, cast, overload
 
 from attrs import define, field
 from fontTools.ufoLib import UFOFileStructure, UFOReader, UFOWriter
@@ -240,6 +240,12 @@ class Font:
 
     def __len__(self) -> int:
         return len(self.layers._defaultLayer)
+
+    @overload
+    def get(self, name: str, default: None = None) -> Glyph | None: ...
+
+    @overload
+    def get(self, name: str, default: T) -> Glyph | T: ...
 
     def get(self, name: str, default: T | None = None) -> T | Glyph | None:
         """Return the :class:`.Glyph` object for name if it is present in the
