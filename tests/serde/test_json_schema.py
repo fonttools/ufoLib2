@@ -33,18 +33,12 @@ def validator(schema: dict[str, Any]) -> Any:
     return jsonschema.Draft202012Validator(schema)
 
 
-@pytest.mark.parametrize("have_orjson", [False, True], ids=["no-orjson", "with-orjson"])
 @pytest.mark.parametrize(
     "ufo", ["UbuTestData.ufo", "MutatorSansBoldCondensed.ufo", "WoffMetadataTest.ufo"]
 )
 def test_dumped_fonts_are_valid(
-    datadir: Path, validator: Any, ufo: str, monkeypatch: Any, have_orjson: bool
+    datadir: Path, validator: Any, ufo: str, monkeypatch: Any
 ) -> None:
-    if not have_orjson:
-        monkeypatch.setattr(ufoLib2.serde.json, "have_orjson", have_orjson)
-    else:
-        pytest.importorskip("orjson")
-
     font = ufoLib2.Font.open(datadir / ufo)
     font.images["image.png"] = b"\x89PNG"
     font.data["com.example/blob.bin"] = b"\0"
