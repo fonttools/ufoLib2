@@ -62,10 +62,6 @@ def serde(cls: type[T]) -> type[T]:
     If any of the optional dependencies fails to be imported, the methods will raise
     an ImportError when called.
 
-    If the faster `orjson` library is present, it will be used in place of the
-    built-in `json` library on CPython. On PyPy, the `orjson` library is not available,
-    so the built-in `json` library will be used (though it's pretty fast anyway).
-
     If you want a serialization format that works out of the box with all ufoLib2
     objects (but it's mostly limited to Python) you can use the built-in pickle module,
     which doesn't require to use the `cattrs` converters.

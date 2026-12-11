@@ -23,7 +23,7 @@ content-type = "text/markdown"
 
 [project.optional-dependencies]
 converters = ["cattrs >= 25.1.1"]
-json = ["cattrs >= 25.1.1", "orjson ; platform_python_implementation != 'PyPy'"]
+json = ["cattrs >= 25.1.1"]
 lxml = ["lxml"]
 msgpack = ["cattrs >= 25.1.1", "msgpack"]
 

@@ -17,46 +17,28 @@ pytest.importorskip("cattrs")
 import ufoLib2.serde.json  # noqa: E402
 
 
-@pytest.mark.parametrize("have_orjson", [False, True], ids=["no-orjson", "with-orjson"])
-def test_dumps_loads(
-    monkeypatch: Any, have_orjson: bool, ufo_UbuTestData: ufoLib2.objects.Font
-) -> None:
-    if not have_orjson:
-        monkeypatch.setattr(ufoLib2.serde.json, "have_orjson", have_orjson)
-    else:
-        pytest.importorskip("orjson")
-
+def test_dumps_loads(monkeypatch: Any, ufo_UbuTestData: ufoLib2.objects.Font) -> None:
     font = ufo_UbuTestData
     data = font.json_dumps()  # type: ignore
 
     assert isinstance(data, bytes)
 
-    if have_orjson:
-        # with default indent=0, orjson adds no space between keys and values
-        assert data[:21] == b'{"layers":[{"name":"p'
-    else:
-        # built-in json always adds space between keys and values
-        assert data[:21] == b'{"layers": [{"name": '
+    assert data[:21] == b'{"layers": [{"name": '
 
     font2 = ufoLib2.objects.Font.json_loads(data)  # type: ignore
 
     assert font == font2
 
 
-@pytest.mark.parametrize("have_orjson", [False, True], ids=["no-orjson", "with-orjson"])
 @pytest.mark.parametrize("indent", [None, 2], ids=["no-indent", "indent-2"])
 @pytest.mark.parametrize("sort_keys", [False, True], ids=["no-sort-keys", "sort-keys"])
 def test_dump_load(
     monkeypatch: Any,
     tmp_path: Path,
     ufo_UbuTestData: ufoLib2.objects.Font,
-    have_orjson: bool,
     indent: int | None,
     sort_keys: bool,
 ) -> None:
-    if not have_orjson:
-        monkeypatch.setattr(ufoLib2.serde.json, "have_orjson", have_orjson)
-
     font = ufo_UbuTestData
     with open(tmp_path / "test.json", "wb") as f:
         font.json_dump(f, indent=indent, sort_keys=sort_keys)  # type: ignore
@@ -85,13 +67,7 @@ def test_dump_load(
     ).read_bytes()
 
 
-@pytest.mark.parametrize("have_orjson", [False, True], ids=["no-orjson", "with-orjson"])
-def test_layer_lib_bytes(monkeypatch: Any, have_orjson: bool) -> None:
-    if not have_orjson:
-        monkeypatch.setattr(ufoLib2.serde.json, "have_orjson", have_orjson)
-    else:
-        pytest.importorskip("orjson")
-
+def test_layer_lib_bytes(monkeypatch: Any) -> None:
     font = ufoLib2.objects.Font()
     font.layers.defaultLayer.lib["foo"] = b"bar"
     font.layers.defaultLayer.tempLib["baz"] = [b"\0"]
@@ -100,13 +76,6 @@ def test_layer_lib_bytes(monkeypatch: Any, have_orjson: bool) -> None:
 
     assert font2.layers.defaultLayer.lib == {"foo": b"bar"}
     assert font2.layers.defaultLayer.tempLib == {"baz": [b"\0"]}
-
-
-@pytest.mark.parametrize("indent", [1, 3], ids=["indent-1", "indent-3"])
-def test_indent_not_2_orjson(indent: int) -> None:
-    pytest.importorskip("orjson")
-    with pytest.raises(ValueError):
-        ufoLib2.serde.json.dumps(None, indent=indent)
 
 
 def test_not_allow_bytes(ufo_UbuTestData: ufoLib2.objects.Font) -> None:
@@ -132,13 +101,7 @@ def test_not_allow_bytes(ufo_UbuTestData: ufoLib2.objects.Font) -> None:
     assert all(isinstance(v, bytes) for v in data.values())
 
 
-@pytest.mark.parametrize("have_orjson", [False, True], ids=["no-orjson", "with-orjson"])
-def test_lib_datetime(monkeypatch: Any, have_orjson: bool) -> None:
-    if not have_orjson:
-        monkeypatch.setattr(ufoLib2.serde.json, "have_orjson", have_orjson)
-    else:
-        pytest.importorskip("orjson")
-
+def test_lib_datetime(monkeypatch: Any) -> None:
     # plistlib reads <date> as a naive datetime
     date = datetime(2020, 1, 2, 3, 4, 5)
     font = ufoLib2.objects.Font(lib={"date": date, "nested": [{"date": date}]})
