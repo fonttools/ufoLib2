@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, BinaryIO
+from typing import Any, BinaryIO, Type
 
 from ufoLib2.converters import structure, unstructure
 from ufoLib2.serde.util import read_bytes, write_bytes
