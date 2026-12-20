@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fontTools.ufoLib import UFOReader, UFOWriter
+from fontTools.ufoLib import IMAGES_DIRNAME, UFOReader, UFOWriter
 
 from ufoLib2.objects.misc import DataStore
 from ufoLib2.serde import serde
@@ -46,7 +46,8 @@ class ImageSet(DataStore):
     @staticmethod
     def remove_data(writer: UFOWriter, filename: str) -> None:
         """Remove the image data at filename within the store."""
-        writer.removeImage(filename)
+        if writer.fs.isfile(f"{IMAGES_DIRNAME}/{filename}"):
+            writer.removeImage(filename)
 
     def __setitem__(self, fileName: str, data: bytes) -> None:
         if "/" in fileName:
