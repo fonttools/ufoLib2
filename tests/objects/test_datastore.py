@@ -34,3 +34,37 @@ def test_dataset(tmp_path: Path) -> None:
     font = Font.open(font_path)
     assert font.data["test.png"] == b"123"
     assert font.data["directory/test2.png"] == b"456"
+
+
+@pytest.mark.parametrize("store_name", ["data", "images"])
+def test_save_after_undoing_new_file(tmp_path: Path, store_name: str) -> None:
+    path = tmp_path / "font.ufo"
+    font = Font()
+    payload = b"\x89PNG\r\n\x1a\n123"
+    store = getattr(font, store_name)
+    store["keep.png"] = store["remove.png"] = payload
+    font.save(path)
+
+    with Font.open(path) as font:
+        store = getattr(font, store_name)
+        store["temporary.png"] = payload
+        del store["temporary.png"]
+        del store["remove.png"]
+        font.save()
+
+    with Font.open(path) as saved:
+        assert dict(getattr(saved, store_name)) == {"keep.png": payload}
+
+
+def test_undo_data_file_with_existing_subdirectory(tmp_path: Path) -> None:
+    path = tmp_path / "font.ufo"
+    font = Font()
+    font.data["assets/palette"] = b"red"
+    font.save(path)
+    with Font.open(path) as font:
+        font.data["assets"] = b"temporary"
+        del font.data["assets"]
+        font.save()
+
+    with Font.open(path) as saved:
+        assert saved.data["assets/palette"] == b"red"

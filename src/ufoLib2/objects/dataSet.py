@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fontTools.ufoLib import UFOReader, UFOWriter
+from fontTools.ufoLib import DATA_DIRNAME, UFOReader, UFOWriter
 
 from ufoLib2.objects.misc import DataStore
 from ufoLib2.serde import serde
@@ -44,4 +44,6 @@ class DataSet(DataStore):
     @staticmethod
     def remove_data(writer: UFOWriter, filename: str) -> None:
         """Remove the data at filename within the store."""
-        writer.removeData(filename)
+        # An unsaved entry can share its name with a directory on disk.
+        if writer.fs.isfile(f"{DATA_DIRNAME}/{filename}"):
+            writer.removeData(filename)
