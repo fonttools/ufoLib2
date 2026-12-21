@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from math import radians, tan
 from pathlib import Path
 
 import pytest
@@ -460,3 +461,34 @@ def test_angled_margins_empty() -> None:
     glyph = Glyph(width=100)
     assert glyph.getAngledLeftMargin(-12) is None
     assert glyph.getAngledRightMargin(-12) is None
+
+
+@pytest.mark.parametrize("angle", [-60, -12.5, 0, 11, 45, 75])
+@pytest.mark.parametrize("origin", [(0, 0), (0, 250), (-17.5, 32), (25, -50)])
+def test_angled_margins_origin(angle: float, origin: tuple[float, float]) -> None:
+    base = Glyph("base")
+    points = [(10, -20), (80, 15), (55, 110), (-5, 60)]
+    pen = base.getPen()
+    pen.moveTo(points[0])
+    for point in points[1:]:
+        pen.lineTo(point)
+    pen.closePath()
+    glyph = Glyph(
+        "composite",
+        width=200,
+        components=[Component("base", (2, 0.5, -0.25, 1, 30, -10))],
+    )
+    layer = Layer(glyphs=[base, glyph])
+    # Apply the component first, then measure each vertex against the reference line.
+    ox, oy = origin
+    distances = []
+    for x, y in points:
+        px, py = 2 * x - 0.25 * y + 30, 0.5 * x + y - 10
+        line = ox + (oy - py) * tan(radians(angle))
+        distances.append(px - line)
+    assert glyph.getAngledLeftMargin(angle, layer, origin=origin) == pytest.approx(
+        min(distances)
+    )
+    assert glyph.getAngledRightMargin(angle, layer, origin=origin) == pytest.approx(
+        glyph.width - max(distances)
+    )
