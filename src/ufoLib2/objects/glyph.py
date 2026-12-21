@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 from copy import deepcopy
-from math import radians
+from math import radians, tan
 from typing import Any, cast
 
 from attrs import define, field
@@ -459,17 +459,25 @@ class Glyph:
         return getControlBounds(self, layer)
 
     def _getAngledBounds(
-        self, italicAngle: float, layer: GlyphSet | None
+        self, italicAngle: float, layer: GlyphSet | None, origin: tuple[float, float]
     ) -> BoundingBox | None:
         if layer is None and self.components:
             raise TypeError("layer is required to compute bounds of components")
         pen = BoundsPen(layer)
         pen.skipMissingComponents = False
-        self.draw(TransformPen(pen, Transform().skew(radians(italicAngle))))
+        # x' = (x - ox) + (y - oy) * tan(angle), with y unchanged.
+        ox, oy = origin
+        shear = tan(radians(italicAngle))
+        transform = Transform(dx=-ox - shear * oy, yx=shear)
+        self.draw(TransformPen(pen, transform))
         return None if pen.bounds is None else BoundingBox(*pen.bounds)
 
     def getAngledLeftMargin(
-        self, italicAngle: float, layer: GlyphSet | None = None
+        self,
+        italicAngle: float,
+        layer: GlyphSet | None = None,
+        *,
+        origin: tuple[float, float] = (0, 0),
     ) -> float | None:
         """Returns the left side-bearing after removing the glyph's italic slant.
 
@@ -480,25 +488,30 @@ class Glyph:
         Args:
             italicAngle: UFO italic angle in degrees (negative for a right lean).
             layer: The layer to look up components, if any.
-
-        Editor-specific italic slant offsets are not applied.
+            origin: Left reference point in font units. Use (0, xHeight / 2)
+                to measure at half the x-height.
         """
-        bounds = self._getAngledBounds(italicAngle, layer)
+        bounds = self._getAngledBounds(italicAngle, layer, origin)
         return None if bounds is None else bounds.xMin
 
     def getAngledRightMargin(
-        self, italicAngle: float, layer: GlyphSet | None = None
+        self,
+        italicAngle: float,
+        layer: GlyphSet | None = None,
+        *,
+        origin: tuple[float, float] = (0, 0),
     ) -> float | None:
         """Returns the right side-bearing after removing the glyph's italic slant.
 
-        The reference line passes through the advance width on the baseline.
+        The right reference line passes through (origin x + width, origin y).
         See :meth:`getAngledLeftMargin` for angle and measurement conventions.
 
         Args:
             italicAngle: UFO italic angle in degrees (negative for a right lean).
             layer: The layer to look up components, if any.
+            origin: Left reference point in font units.
         """
-        bounds = self._getAngledBounds(italicAngle, layer)
+        bounds = self._getAngledBounds(italicAngle, layer, origin)
         return None if bounds is None else self.width - bounds.xMax
 
     def getLeftMargin(self, layer: GlyphSet | None = None) -> float | None:
