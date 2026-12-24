@@ -158,3 +158,19 @@ def test_tempLib_not_saved(tmp_path: Path) -> None:
     assert not font2.tempLib
     assert not font2.layers.defaultLayer.tempLib
     assert not font2["a"].tempLib
+
+
+@pytest.mark.parametrize("structure", [None, "zip"])
+def test_failed_save_leaves_no_partial_ufo(
+    tmp_path: Path, structure: str | None
+) -> None:
+    # #68: an invalid image only fails validation while writing,
+    # after parts of the UFO have already been written out.
+    font = Font()
+    font.images["test.png"] = b"abc"
+
+    with pytest.raises(Exception, match="PNG"):
+        font.save(tmp_path / "a.ufo", structure=structure)  # type: ignore[arg-type]
+
+    assert not (tmp_path / "a.ufo").exists()
+    assert not (tmp_path / "a.ufoz").exists()

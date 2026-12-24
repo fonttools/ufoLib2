@@ -583,6 +583,15 @@ class Font:
                 self.write(writer, saveAs=saveAs)
             writer.setModificationTime()
         except Exception:
+            # Do not leave a partially written UFO behind at a new
+            # destination path, e.g. when validation fails halfway
+            # through writing (#68). The overwrite case writes to a
+            # temporary directory first, so it needs no cleanup here.
+            if saveAs and overwritePath is None and isinstance(path, str):
+                if os.path.isdir(path):
+                    shutil.rmtree(path, ignore_errors=True)
+                elif os.path.isfile(path):
+                    os.remove(path)
             raise
         else:
             if overwritePath is not None:
