@@ -251,6 +251,37 @@ def test_guidelines() -> None:
     ]
 
 
+def test_name_records_append_converts() -> None:
+    # https://github.com/fonttools/ufoLib2/issues/203
+    font = ufoLib2.Font()
+    record = {
+        "nameID": 1,
+        "platformID": 3,
+        "encodingID": 1,
+        "languageID": 1033,
+        "string": "Hello",
+    }
+
+    # assignment converts mappings to NameRecord objects
+    font.info.openTypeNameRecords = [record]
+    assert font.info.openTypeNameRecords == [ufoLib2.objects.info.NameRecord(**record)]
+
+    # appending a mapping converts it as well
+    font.info.openTypeNameRecords.append({**record, "nameID": 2})
+    assert isinstance(font.info.openTypeNameRecords[1], ufoLib2.objects.info.NameRecord)
+    assert font.info.openTypeNameRecords[1].nameID == 2
+
+    # so do extend, insert and item assignment
+    font.info.openTypeNameRecords.extend([{**record, "nameID": 3}])
+    font.info.openTypeNameRecords.insert(0, {**record, "nameID": 4})
+    font.info.openTypeNameRecords[0] = {**record, "nameID": 5}
+    assert [r.nameID for r in font.info.openTypeNameRecords] == [5, 1, 2, 3]
+    assert all(
+        isinstance(r, ufoLib2.objects.info.NameRecord)
+        for r in font.info.openTypeNameRecords
+    )
+
+
 def test_woff_metadata(datadir: Path, tmp_path: Path) -> None:
     # The WoffMetadataTest.ufo contains all the WOFF metadata, here we check
     # that ufoLib validators accept the data and can read/write fontinfo.plist.

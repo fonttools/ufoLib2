@@ -104,12 +104,65 @@ class WidthClass(IntEnum):
 Tc = TypeVar("Tc", bound=AttrDictMixin)
 
 
+class _CoercingList(list[Tc]):
+    """A list of records that coerces mappings to the record type.
+
+    The Info setters convert a sequence of mappings in one go, but a
+    plain list would let a mapping appended later stay a mapping.
+    This list applies the same conversion on every mutation, so an
+    appended mapping ends up as a record just like an assigned one.
+    """
+
+    def __init__(
+        self, item_type: type[Tc], iterable: Sequence[Tc | Mapping[str, Any]] = ()
+    ) -> None:
+        self._item_type = item_type
+        super().__init__(item_type.coerce_from_dict(item) for item in iterable)
+
+    def _coerce(self, value: Tc | Mapping[str, Any]) -> Tc:
+        item_type = getattr(self, "_item_type", None)
+        if item_type is None:
+            # Unpickling restores items before the instance dict, and
+            # those items are records already.
+            return value  # type: ignore[return-value]
+        return item_type.coerce_from_dict(value)
+
+    def append(self, value: Tc | Mapping[str, Any]) -> None:
+        super().append(self._coerce(value))
+
+    def extend(self, values: Sequence[Tc | Mapping[str, Any]]) -> None:
+        super().extend(self._coerce(value) for value in values)
+
+    def insert(self, index: int, value: Tc | Mapping[str, Any]) -> None:
+        super().insert(index, self._coerce(value))
+
+    def __setitem__(  # type: ignore[override]
+        self,
+        index: int | slice,
+        value: Tc | Mapping[str, Any] | Sequence[Tc | Mapping[str, Any]],
+    ) -> None:
+        if isinstance(index, slice):
+            assert isinstance(value, Sequence)
+            value = [self._coerce(item) for item in value]
+        else:
+            value = self._coerce(value)  # type: ignore[arg-type]
+        super().__setitem__(index, value)  # type: ignore[arg-type]
+
+    def __iadd__(  # type: ignore[override]
+        self, values: Sequence[Tc | Mapping[str, Any]]
+    ) -> _CoercingList[Tc]:
+        self.extend(values)
+        return self
+
+
 def _convert_optional_list_of_dicts(
     cls: type[Tc], lst: Sequence[Tc | Mapping[str, Any]] | None
 ) -> list[Tc] | None:
     if lst is None:
         return None
-    return [cls.coerce_from_dict(d) for d in lst]
+    if isinstance(lst, _CoercingList) and getattr(lst, "_item_type", None) is cls:
+        return lst
+    return _CoercingList(cls, lst)
 
 
 def _convert_guidelines(
