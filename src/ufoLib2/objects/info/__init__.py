@@ -218,7 +218,9 @@ class Info:
         return self._openTypeGaspRangeRecords
 
     @openTypeGaspRangeRecords.setter
-    def openTypeGaspRangeRecords(self, value: list[GaspRangeRecord] | None) -> None:
+    def openTypeGaspRangeRecords(
+        self, value: Sequence[GaspRangeRecord | Mapping[str, Any]] | None
+    ) -> None:
         self._openTypeGaspRangeRecords = _convert_gasp_range_records(value)
 
     openTypeHeadCreated: str | None = None
